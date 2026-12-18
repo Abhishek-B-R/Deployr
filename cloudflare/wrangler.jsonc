@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Deploys to the Social0 Cloudflare account (wrangler profile "social0" is bound to this repo).
+  "name": "deployr-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "containers": [
+    {
+      "class_name": "DeployrStack",
+      "image": "./Dockerfile",
+      "image_build_context": "..",
+      // User builds (npm install + next/vite build) need room; standard-1 = 1/2 vCPU, 4 GiB.
+      "instance_type": "standard-1",
+      "max_instances": 1
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "DEPLOYR", "class_name": "DeployrStack" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DeployrStack"] }],
+  "observability": { "enabled": true }
+}
