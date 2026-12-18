@@ -52,15 +52,5 @@ jobs:
             abhibr/deployr-static-server:${{ github.sha }}
             abhibr/deployr-static-server:latest
 
-      - name: SSH Deploy to Server
-        uses: appleboy/ssh-action@v1.2.0
-        with:
-          host: ${{ secrets.SSH_HOST }}
-          username: root
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          port: 22
-          script: |
-            cd /root/deployr
-            sudo docker-compose pull
-            sudo docker-compose up -d --build
-            sudo docker image prune -a -f
+      # The droplet is retired; the API runs on Cloudflare Containers (see cloudflare/README.md).
+      # After the image is pushed, redeploy with: cd cloudflare && npx wrangler deploy
