@@ -1,12 +1,11 @@
-import Docker from "dockerode";
-import path, { resolve } from "path";
+import path from "path";
 import fs from "fs";
 import { uploadFile } from "./aws";
 import { broadcastLog } from "./websocketServer";
 import pgClient from "./db";
-import {exec} from "child_process"
+import { execFile, spawn } from "child_process"
 
-const docker = new Docker();
+const BUILDER_UID = Number(process.env.BUILDER_UID || 1001);
 
 function normalizeRootDirectory(rootDirectory: string): string {
     return (rootDirectory || ".")
@@ -19,7 +18,6 @@ export async function buildProject(id: string,rootDirectory: string, installComm
     const outputBasePath = process.env.OUTPUT_BASE_PATH || path.resolve("output");
     const projectPath = path.join(outputBasePath, id);
     const cleanedRoot = normalizeRootDirectory(rootDirectory);
-    const workingDir = cleanedRoot ? path.posix.join("/app", cleanedRoot) : "/app";
     let logsList = ""
 
     async function log(msg: string) {
@@ -52,48 +50,6 @@ export async function buildProject(id: string,rootDirectory: string, installComm
                 resolve(null);
             }, 2000);
         });
-        log("Pulling node:18 image...");
-
-        await new Promise((resolve, reject) => {
-            try{
-                docker.pull("node:18", {}, (err, stream) => {
-                    if (err) return reject(err);
-                    if (!stream) return reject(new Error("No stream returned from docker pull"));
-
-                    docker.modem.followProgress(stream, (err: any) => {
-                        if (err) reject(err);
-                        else resolve(null);
-                    }, (event: any) => {
-                        if (event.status) log(`[pull] ${event.status}`);
-                    });
-                });
-            }catch(err){
-                log(`Error pulling image: ${err}`);
-                log("Restarting Docker service...");
-                exec("sudo systemctl restart docker", (error, stdout, stderr) => {
-                    if (error) {
-                        log(`Error restarting Docker: ${error.message}`);
-                        return reject(error);
-                    }
-                    log("Docker service restarted successfully");
-                    // Retry pulling the image after restarting Docker
-                    docker.pull("node:18", {}, (err, stream) => {
-                        if (err) return reject(err);
-                        if (!stream) return reject(new Error("No stream returned from docker pull"));
-
-                        docker.modem.followProgress(stream, (err: any) => {
-                            if (err) reject(err);
-                            else resolve(null);
-                        }, (event: any) => {
-                            if (event.status) log(`[pull] ${event.status}`);
-                        });
-                    });
-                });
-            }
-        });
-
-        log("Creating and starting container...");
-
         const packageJsonPath = cleanedRoot
             ? path.join(projectPath, cleanedRoot, "package.json")
             : path.join(projectPath, "package.json");
@@ -103,34 +59,34 @@ export async function buildProject(id: string,rootDirectory: string, installComm
             );
         }
 
-        const container = await docker.createContainer({
-            Image: "node:18",
-            Cmd: [
-                "bash",
-                "-c",
-                `${installCommand} && ${buildCommand} && chown -R 1000:1000 /app`
-            ],
-            Tty: false,
-            WorkingDir: workingDir,
-            Env: envVarsArray?.map(({ key, value }) => `${key}=${value}`),
-            HostConfig: {
-                Binds: [`${projectPath}:/app`],
-                AutoRemove: true
-            }
+        // Cloudflare Containers have no Docker daemon, so the user's build runs as the
+        // unprivileged "builder" user with a clean env: it cannot read our R2/DB secrets.
+        log("Starting build...");
+        const buildEnv: Record<string, string | undefined> = {
+            PATH: process.env.PATH,
+            HOME: "/home/builder",
+            CI: "1",
+        };
+        for (const { key, value } of envVarsArray ?? []) buildEnv[key] = value;
+        const statusCode = await new Promise<number>((resolve, reject) => {
+            execFile("chown", ["-R", `${BUILDER_UID}:${BUILDER_UID}`, projectPath], (err) => {
+                if (err) return reject(err);
+                const child = spawn("bash", ["-c", `${installCommand} && ${buildCommand}`], {
+                    cwd: cleanedRoot ? path.join(projectPath, cleanedRoot) : projectPath,
+                    uid: BUILDER_UID,
+                    gid: BUILDER_UID,
+                    env: buildEnv,
+                });
+                child.stdout.on("data", (chunk: Buffer) => log(chunk.toString()));
+                child.stderr.on("data", (chunk: Buffer) => log(chunk.toString()));
+                child.on("error", reject);
+                child.on("close", (code) => resolve(code ?? 1));
+            });
         });
 
-        const stream = await container.attach({ stream: true, stdout: true, stderr: true });
-
-        stream.on("data", (chunk: Buffer) => {
-            log(chunk.toString());
-        });
-
-        await container.start();
-        const result = await container.wait();
-
-        if (result.StatusCode !== 0) {
-            log(`Build failed with status code ${result.StatusCode}`);
-            throw new Error(`Docker build failed with code ${result.StatusCode}`);
+        if (statusCode !== 0) {
+            log(`Build failed with status code ${statusCode}`);
+            throw new Error(`Build failed with code ${statusCode}`);
         }
 
         log("Build successful");

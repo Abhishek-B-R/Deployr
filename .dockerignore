@@ -1,0 +1,10 @@
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+**/output
+.git
+core
+temp
+cloudflare/node_modules
+cloudflare/.wrangler
