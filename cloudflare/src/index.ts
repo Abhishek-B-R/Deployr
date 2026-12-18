@@ -1,6 +1,7 @@
 import { Container, getContainer } from "@cloudflare/containers";
 
 const SECRETS = ["DATABASE_URL", "R2_ENDPOINT", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"] as const;
+const PREVIEW_HOST = /^[^.]+\.(deployr\.abhishekbr\.com|abhishekbr\.site)$/;
 
 export class DeployrStack extends Container<Env> {
   defaultPort = 8000;
@@ -19,6 +20,18 @@ export class DeployrStack extends Container<Env> {
 }
 
 export default {
-  // api.*, ws.* and every <slug>.deployr.abhishekbr.com land here; nginx inside routes by host.
-  fetch: (req: Request, env: Env) => getContainer(env.DEPLOYR).fetch(req),
+  // API, log websocket and every preview site land here; nginx inside routes them (see nginx.conf).
+  fetch(req: Request, env: Env) {
+    const host = req.headers.get("X-Original-Host") ?? new URL(req.url).hostname;
+    const isWs = req.headers.get("Upgrade") === "websocket" || host.startsWith("ws.");
+    const isPreview = PREVIEW_HOST.test(host) && !host.startsWith("api.") && !host.startsWith("ws.");
+    // The cloner API was gated by the droplet's nginx; only the Vercel app knows this secret.
+    if (!isWs && !isPreview) {
+      const secret = (env as unknown as { INTERNAL_SECRET?: string }).INTERNAL_SECRET;
+      if (!secret || req.headers.get("x-internal-secret") !== secret) {
+        return new Response("Forbidden", { status: 403 });
+      }
+    }
+    return getContainer(env.DEPLOYR).fetch(req);
+  },
 };
