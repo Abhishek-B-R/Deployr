@@ -24,6 +24,8 @@ export const authOptions: NextAuthOptions = {
     GithubProvider({
       clientId: GITHUB_ID,
       clientSecret: GITHUB_SECRET,
+      // openid-client 5.7+ refuses an OAuth2 provider with no issuer ("issuer must be configured").
+      issuer: "https://github.com/login/oauth",
       authorization: {
         params: {
           scope: "repo read:user user:email",
