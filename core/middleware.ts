@@ -61,6 +61,8 @@ export const config = {
      * - favicon.ico (favicon file)
      * - public folder
      */
-    "/((?!_next/static|_next/image|favicon.ico).*)",
+    // Files in public/ (any path with an extension) skip auth and the rate limiter:
+    // the 3D model's scene.bin was being 307-redirected, which broke /new.
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.[a-zA-Z0-9]+$).*)",
   ],
 };
