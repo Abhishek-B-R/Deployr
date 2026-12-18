@@ -82,7 +82,7 @@ export function ProjectOverview({
 
   const status = statusConfig[project.status] || statusConfig.PENDING;
   const StatusIcon = status.icon;
-  const deploymentUrl = `https://${project.slug}.deployr.abhishekbr.com`;
+  const deploymentUrl = `https://${project.slug}.deployr.website`;
   const isLive = project.status === "BUILDING" || project.status === "PENDING";
 
   // Poll for status updates if building or pending
@@ -226,7 +226,7 @@ export function ProjectOverview({
                 rel="noopener noreferrer"
                 className="text-xl font-bold text-gray-500 hover:text-neo-blue hover:underline decoration-4 decoration-neo-blue mt-2 inline-flex items-center gap-2"
               >
-                {project.slug}.deployr.abhishekbr.com{" "}
+                {project.slug}.deployr.website{" "}
                 <ExternalLink className="w-5 h-5" />
               </a>
             </div>

@@ -1,7 +1,7 @@
 import { Container, getContainer } from "@cloudflare/containers";
 
 const SECRETS = ["DATABASE_URL", "R2_ENDPOINT", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"] as const;
-const PREVIEW_HOST = /^[^.]+\.(deployr\.abhishekbr\.com|abhishekbr\.site)$/;
+const PREVIEW_HOST = /^[^.]+\.(deployr\.website|deployr\.abhishekbr\.com|abhishekbr\.site)$/;
 
 export class DeployrStack extends Container<Env> {
   defaultPort = 8000;

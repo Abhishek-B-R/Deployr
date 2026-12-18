@@ -117,7 +117,7 @@ export function DeploymentStatus({
     }
   };
 
-  const deploymentUrl = `https://${deployment.slug}.deployr.abhishekbr.com`;
+  const deploymentUrl = `https://${deployment.slug}.deployr.website`;
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">

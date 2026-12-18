@@ -152,7 +152,7 @@ export default function AdditionalFeatures() {
                     </div>
 
                     <div className="mt-4 p-2 border border-gray-700 bg-gray-900 rounded text-neo-blue">
-                      https://project-v2.deployr.abhishekbr.com
+                      https://project-v2.deployr.website
                     </div>
                   </motion.div>
                 )}

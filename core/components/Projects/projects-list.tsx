@@ -249,7 +249,7 @@ export function ProjectsList({ projects }: ProjectsListProps) {
                   statusConfig[project.status] || statusConfig.PENDING;
                 const StatusIcon = status.icon;
                 const fw = project.framework || "default";
-                const deploymentUrl = `https://${project.slug}.deployr.abhishekbr.com`;
+                const deploymentUrl = `https://${project.slug}.deployr.website`;
 
                 if (viewMode === "list") {
                   return (
@@ -406,7 +406,7 @@ export function ProjectsList({ projects }: ProjectsListProps) {
                           <div className="flex items-center gap-1 hover:text-neo-blue cursor-pointer">
                             <Globe className="w-3 h-3" />
                             <span className="truncate max-w-[150px]">
-                              {project.slug}.deployr.abhishekbr.com
+                              {project.slug}.deployr.website
                             </span>
                           </div>
                         </div>
