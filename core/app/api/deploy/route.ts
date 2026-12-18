@@ -153,7 +153,7 @@ export async function POST(request: NextRequest) {
     try {
       // const backendResponse = await fetch("http://localhost:8080/deploy", {
       const backendResponse = await fetch(
-        "https://api.deployr.abhishekbr.com/deploy",
+        "https://deployr-api.abhishek-9c2.workers.dev/deploy",
         {
           method: "POST",
           headers: {
