@@ -7,11 +7,18 @@ export class DeployrStack extends Container<Env> {
   defaultPort = 8000;
   // Long enough that a build streaming logs is never put to sleep mid-way.
   sleepAfter = "20m";
-  private lastRequest = Date.now();
+  // 0, not now: the DO object gets recycled while the container runs, and a reset clock never expires.
+  private lastRequest = 0;
 
   override fetch(req: Request) {
     this.lastRequest = Date.now();
     return super.fetch(req);
+  }
+
+  // start.sh runs as bash PID 1, which ignores SIGTERM, so the default stop() never ends it. Kill it.
+  override async onActivityExpired() {
+    console.log("Idle, destroying container");
+    if (this.ctx.container?.running) await this.destroy();
   }
 
   constructor(ctx: DurableObjectState<{}>, env: Env) {
