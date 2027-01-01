@@ -18,8 +18,8 @@ interface LogEntry {
 
 export function useBuildLogs({
   projectId,
-  // wsUrl = "ws://localhost:8082",
-  wsUrl = "wss://deployr-api.abhishek-9c2.workers.dev",
+  wsUrl = process.env.NEXT_PUBLIC_WS_URL ||
+    "wss://deployr-api.abhishek-9c2.workers.dev",
   active = true,
   onLogsComplete,
   onReceiveMessage,
