@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/authOptions";
 import prisma from "@/db";
+import { BACKEND_URL } from "@/lib/backend";
 
 type BodyData = {
   repository: string;
@@ -49,9 +50,8 @@ export async function POST(request: NextRequest) {
 
     // Send to your backend
     try {
-      // const backendResponse = await fetch("http://localhost:8080/deploy", {
       const backendResponse = await fetch(
-        "https://deployr-api.abhishek-9c2.workers.dev/deploy",
+        `${BACKEND_URL}/deploy`,
         {
           method: "POST",
           headers: {
