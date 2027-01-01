@@ -42,7 +42,6 @@ async function  main() {
             [id]
             );
             console.log("fetched data from db for table EnvVar")
-            console.log(envResult.rows)
             if(envResult.rows.length !== 0) {
                 const envVars: Record<string, string> = {};
                 for (const row of envResult.rows) {
