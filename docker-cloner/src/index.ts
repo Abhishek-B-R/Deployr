@@ -32,7 +32,7 @@ app.post("/deploy",async (req,res)=>{
     } = req.body;
 
     const repo_url = `https://${repository.split("/")[0]}:${session.accessToken}@github.com/${repository}.git`
-    console.log(repo_url)
+    console.log(`Cloning ${repository} (${branch})`) // never log repo_url: it holds the user's GitHub token
     //clone data from url and get all file paths and omit all folder names
     await simpleGit().clone(repo_url, path.join(__dirname, `output/${id}`), ['--branch', branch, '--depth', '1'])
     const files=await getAllFiles(path.join(__dirname,`output/${id}`))
